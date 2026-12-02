@@ -267,7 +267,7 @@ button:hover { transform: none !important; box-shadow: none !important; }
 .slider-nav:hover { transform: translateY(-50%) !important; background: rgba(26,41,66,0.6) !important; color: var(--gold) !important; }
 .cat-btn:hover { transform: none !important; }
 }
-/* HERO SLIDER - BANNER DÜZELTMESİ */
+/* HERO SLIDER - LACİVERT ALANLAR SİLİNDİ, SADECE GÖRSEL */
 .hero {
 position: relative;
 width: 100%;
@@ -278,7 +278,7 @@ border-radius: 0 0 30px 30px;
 overflow: hidden;
 box-shadow: var(--shadow-lg);
 margin-bottom: 20px;
-background: var(--navy); /* Yedek renk */
+background: transparent !important; /* Lacivert arka plan tamamen kaldırıldı */
 display: flex;
 justify-content: center;
 align-items: center;
@@ -287,13 +287,13 @@ align-items: center;
 .slider { width: 100%; height: 100%; aspect-ratio: auto; background: transparent; }
 .slider-track { height: 100%; }
 .slider-slide { height: 100%; width: 100%; display: flex; justify-content: center; align-items: center; }
-/* BANNER GÖRSELİ İÇİN KRİTİK DEĞİŞİKLİKLER */
+/* Banner görselleri artık alanı tam dolduracak, kenarlarda boşluk kalmayacak */
 .slider-slide img { 
     width: 100%; 
     height: 100%; 
-    object-fit: cover !important; /* Görseli alanı dolduracak şekilde kırp */
-    object-position: center !important; /* Görseli ortala */
-    background: transparent; 
+    object-fit: cover !important; /* Görseli kırpıp alanı tam doldurur */
+    object-position: center !important; /* Görseli her zaman ortalar */
+    background: transparent !important; 
 }
 @media (max-width: 768px) {
 .hero {
