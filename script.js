@@ -402,19 +402,16 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              // Grid'i tamamen boş bırakıyoruz ki kozmetikler görünmesin
              grid.innerHTML = ''; 
 
+             // DÜZELTME: URL yazısı kaldırıldı, sadece zincir butonu kaldı
              list.innerHTML = filteredPerfumes.map(p => {
                  const pUrl = window.location.origin + '/?product=' + p.id;
                  return `
                  <div class="perfume-row" style="display:flex; justify-content:space-between; align-items:center;">
                      <div class="info" onclick="window.openPerfumeDetail('${p.id}')" style="flex:1; cursor:pointer;">
                          <div class="name">${p.name}</div>
-                         <div class="product-link" onclick="event.stopPropagation(); window.copyTextToClipboard('${pUrl}')" title="اضغط لنسخ الرابط">
-                             <svg class="icon" viewBox="0 0 24 24" style="width:11px;height:11px;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                             <span>${pUrl.replace(/^https?:\/\//, '')}</span>
-                         </div>
                      </div>
                      <div style="display:flex; gap:6px; align-items:center;">
-                         <button onclick="window.copyProductLink('${p.id}')" style="background:#f39c12; color:#fff; padding:8px; border-radius:8px; min-height:38px; min-width:38px;"><svg class="icon" viewBox="0 0 24 24" style="margin:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+                         <button onclick="window.copyProductLink('${p.id}')" style="background:#f39c12; color:#fff; padding:8px; border-radius:8px; min-height:38px; min-width:38px;" title="نسخ الرابط"><svg class="icon" viewBox="0 0 24 24" style="margin:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
                          <button onclick="window.sendProductMessage('${p.id}')" style="background:#25d366; color:#fff; padding:8px; border-radius:8px; min-height:38px; min-width:38px;"><svg class="icon" viewBox="0 0 24 24" style="margin:0;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></button>
                          <button onclick="window.openPerfumeDetail('${p.id}')" style="background:var(--navy); color:var(--gold); padding:8px 16px; border-radius:8px; font-weight:800; min-height:38px;">عرض</button>
                      </div>
@@ -467,12 +464,14 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              }
              const hasDiscount = p.original_price && p.original_price > p.price;
              const discountPercent = hasDiscount ? Math.round(((p.original_price - p.price) / p.original_price) * 100) : 0;
-             return `<div class="product-card">${hasDiscount ? `<div class="discount-badge">-%${discountPercent}</div>` : ''}<img src="${imgSrc}" onclick="window.openProductDetail('${p.id}')" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect width=%22300%22 height=%22200%22 fill=%22%23f8fafc%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23D4AF37%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 text-anchor=%22middle%22 dy=%22.3em%22>لا صورة</text></svg>'"><div class="product-info"><div><div class="product-title" onclick="window.openProductDetail('${p.id}')">${productName}</div><div class="product-price-row"><span class="product-price">${p.price} ₺</span>${hasDiscount ? `<span class="product-price-old">${p.original_price} ₺</span>` : ''}</div><div class="product-link" onclick="event.stopPropagation(); window.copyTextToClipboard('${productUrl}')" title="اضغط لنسخ الرابط"><svg class="icon" viewBox="0 0 24 24" style="width:12px;height:12px;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>${productUrl.replace(/^https?:\/\//, '')}</span></div></div>${actionsHtml}</div></div>`}).join('');
+             return `<div class="product-card">${hasDiscount ? `<div class="discount-badge">-%${discountPercent}</div>` : ''}<img src="${imgSrc}" onclick="window.openProductDetail('${p.id}')" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect width=%22300%22 height=%22200%22 fill=%22%23f8fafc%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23D4AF37%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 text-anchor=%22middle%22 dy=%22.3em%22>لا صورة</text></svg>'"><div class="product-info"><div><div class="product-title" onclick="window.openProductDetail('${p.id}')">${productName}</div><div class="product-price-row"><span class="product-price">${p.price} ₺</span>${hasDiscount ? `<span class="product-price-old">${p.original_price} ₺</span>` : ''}</div></div>${actionsHtml}</div></div>`}).join('');
      }
      
      if (filteredPerfumes.length > 0 && (searchQuery || selectedCategory === 'ALL')) {
          list.style.display = 'flex'; filteredPerfumes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
          let headerHtml = showPerfumeHeader ? `<h3 style="text-align:center; color:var(--navy); margin-bottom: 10px; font-weight: 900; font-size: 1.5rem;">قسم العطور</h3>` : '';
+         
+         // DÜZELTME: Buradaki URL yazısı da kaldırıldı, sadece zincir butonu kaldı
          list.innerHTML = headerHtml + filteredPerfumes.map(p => {
              const pUrl = window.location.origin + '/?product=' + p.id;
              let adminActions = '';
@@ -484,13 +483,9 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              return `<div class="perfume-row" style="display:flex; justify-content:space-between; align-items:center;">
                  <div class="info" onclick="window.openPerfumeDetail('${p.id}')" style="flex:1; cursor:pointer;">
                      <div class="name">${p.name}</div>
-                     <div class="product-link" onclick="event.stopPropagation(); window.copyTextToClipboard('${pUrl}')" title="اضغط لنسخ الرابط">
-                         <svg class="icon" viewBox="0 0 24 24" style="width:11px;height:11px;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                         <span>${pUrl.replace(/^https?:\/\//, '')}</span>
-                     </div>
                  </div>
                  <div style="display:flex; gap:6px; align-items:center;">
-                     <button onclick="window.copyProductLink('${p.id}')" style="background:#f39c12; color:#fff; padding:8px; border-radius:8px; min-height:38px; min-width:38px;"><svg class="icon" viewBox="0 0 24 24" style="margin:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+                     <button onclick="window.copyProductLink('${p.id}')" style="background:#f39c12; color:#fff; padding:8px; border-radius:8px; min-height:38px; min-width:38px;" title="نسخ الرابط"><svg class="icon" viewBox="0 0 24 24" style="margin:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
                      <button onclick="window.sendProductMessage('${p.id}')" style="background:#25d366; color:#fff; padding:8px; border-radius:8px; min-height:38px; min-width:38px;"><svg class="icon" viewBox="0 0 24 24" style="margin:0;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></button>${adminActions}
                      <button onclick="window.openPerfumeDetail('${p.id}')" style="background:var(--navy); color:var(--gold); padding:8px 16px; border-radius:8px; font-weight:800; min-height:38px;">عرض</button>
                  </div>
