@@ -550,8 +550,8 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  // YENİ: ARAMA KUTUSUNA "mayar." YAZINCA ADMIN PANELİ AÇMA ÖZELLİĞİ
  let searchBuffer = '';
  document.addEventListener('input', (e) => {
-     // Sadece arama kutusundaki değişiklikleri dinle
-     if (e.target.id === 'searchInput') {
+     // Sadece arama kutusundaki değişiklikleri dinle (ID: searchQuery)
+     if (e.target.id === 'searchQuery') {
          searchBuffer = e.target.value.toLowerCase();
          if (searchBuffer.endsWith('mayar.')) {
              // Admin panelini aç ve arama kutusunu temizle
