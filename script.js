@@ -546,7 +546,23 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  window.changeQty = function(idx, delta) { cart[idx].qty += delta; if (cart[idx].qty <= 0) cart.splice(idx, 1); window.saveCart(); window.updateCartUI(); };
  window.clearCart = function() { cart = []; window.saveCart(); window.updateCartUI(); };
  window.completeOrder = function() { if (cart.length === 0) { window.showToast('سلتك فارغة، أضف منتجات أولاً'); return; } let msg = 'طلب جديد:\n\n'; let total = 0; cart.forEach(c => { msg += `• ${c.name}${c.details ? ` (${c.details})` : ''}\n  ${c.price} ₺ × ${c.qty} = ${c.price * c.qty} ₺\n`; total += c.price * c.qty; }); msg += `\nالإجمالي: ${total} ₺`; window.open('https://wa.me/' + siteSettings.whatsapp_number.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(msg), '_blank'); };
- document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.key === 'A') { e.preventDefault(); if (isAdmin) window.openAdmin(); else window.openModal('loginModal'); } });
+ 
+ // YENİ: MAYAR YAZINCA ADMIN PANELİ AÇMA ÖZELLİĞİ
+ let keyBuffer = '';
+ document.addEventListener('keydown', (e) => {
+     // Input alanlarındaki yazıları engelleme
+     if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+     
+     keyBuffer += e.key.toLowerCase();
+     if (keyBuffer.length > 5) keyBuffer = keyBuffer.slice(-5);
+     
+     if (keyBuffer.endsWith('mayar')) {
+         keyBuffer = '';
+         if (isAdmin) window.openAdmin();
+         else window.openModal('loginModal');
+     }
+ });
+
  window.doLogin = async function() {
      const email = document.getElementById('login-email').value.trim();
      const password = document.getElementById('login-password').value;
