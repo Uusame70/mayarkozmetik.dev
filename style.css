@@ -267,18 +267,18 @@ button:hover { transform: none !important; box-shadow: none !important; }
 .slider-nav:hover { transform: translateY(-50%) !important; background: rgba(26,41,66,0.6) !important; color: var(--gold) !important; }
 .cat-btn:hover { transform: none !important; }
 }
-/* HERO SLIDER - LACİVERT ALANLAR SİLİNDİ, SADECE GÖRSEL */
+/* HERO SLIDER - 16:9 ORANINDA KIRPMASIZ GÖSTERİM */
 .hero {
 position: relative;
 width: 100%;
-height: 45vh;
-min-height: 300px;
-max-height: 550px;
+/* 16:9 Oranı için Aspect Ratio kullanıyoruz */
+aspect-ratio: 16 / 9;
+max-height: 600px;
 border-radius: 0 0 30px 30px;
 overflow: hidden;
 box-shadow: var(--shadow-lg);
 margin-bottom: 20px;
-background: transparent !important; /* Lacivert arka plan tamamen kaldırıldı */
+background: transparent !important; /* Arka plan tamamen şeffaf */
 display: flex;
 justify-content: center;
 align-items: center;
@@ -287,18 +287,20 @@ align-items: center;
 .slider { width: 100%; height: 100%; aspect-ratio: auto; background: transparent; }
 .slider-track { height: 100%; }
 .slider-slide { height: 100%; width: 100%; display: flex; justify-content: center; align-items: center; }
-/* Banner görselleri artık alanı tam dolduracak, kenarlarda boşluk kalmayacak */
+/* Görsel kırpılmadan, olduğu gibi sığdırılır */
 .slider-slide img { 
     width: 100%; 
     height: 100%; 
-    object-fit: cover !important; /* Görseli kırpıp alanı tam doldurur */
-    object-position: center !important; /* Görseli her zaman ortalar */
+    object-fit: contain !important; /* Kırpma yok, sığdırma var */
+    object-position: center !important;
     background: transparent !important; 
 }
 @media (max-width: 768px) {
 .hero {
-height: 35vh;
-min-height: 200px;
+/* Mobilde de 16:9 oranını koruyoruz */
+aspect-ratio: 16 / 9;
+height: auto;
+min-height: 180px;
 border-radius: 0 0 20px 20px;
 }
 }
