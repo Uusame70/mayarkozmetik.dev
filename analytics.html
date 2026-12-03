@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mayar Kozmetik - Detaylı Analiz Paneli</title>
-    <!-- Supabase Client -->
+    <!-- Supabase Client (Tekrar tanımlama hatasını önlemek için global kontrol) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Google Fonts & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -109,7 +109,7 @@
             </div>
             <div class="stat-card">
                 <h3>Tahmini Sipariş Sayısı</h3>
-                <div class="value" id="totalOrders">-</div>
+                <div class="value" id="totalOrders">N/A</div>
             </div>
         </div>
 
@@ -178,7 +178,9 @@
         // ==========================================
         const SUPABASE_URL = 'https://mbzwxfyjqlfxdzadofbf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_JmjCfGzzpAraLjHB0AaoHQ_xKfZI6lY';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // Global supabase nesnesi varsa onu kullan, yoksa oluştur
+        const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
         let allProducts = [];
         let allAnalytics = [];
@@ -187,6 +189,7 @@
         // GİRİŞ / ÇIKIŞ İŞLEMLERİ
         // ==========================================
         async function checkSession() {
+            if (!supabase) return;
             const { data: { session } } = await supabase.auth.getSession();
             if (session) {
                 document.getElementById('loginOverlay').style.display = 'none';
@@ -199,6 +202,7 @@
         }
 
         async function handleLogin() {
+            if (!supabase) return;
             const email = document.getElementById('adminEmail').value;
             const pass = document.getElementById('adminPass').value;
             const errEl = document.getElementById('loginError');
@@ -219,6 +223,7 @@
         }
 
         async function handleLogout() {
+            if (!supabase) return;
             await supabase.auth.signOut();
             window.location.reload();
         }
@@ -253,13 +258,6 @@
             // Benzersiz cihaz sayısı
             const uniqueDeviceIds = new Set(visits.map(v => v.device_id).filter(Boolean)).size;
             
-            // Sipariş tahmini: WhatsApp mesajı gönderme event'i yoksa, 
-            // sepete ekleme veya detay sayfasındaki "sipariş ver" butonuna basma event'lerini kontrol etmeliyiz.
-            // Eğer böyle bir event_type yoksa, şu an için sadece view/visit bazlı gidiyoruz.
-            // Not: Mevcut script'te 'order_placed' gibi bir event görünmüyor. 
-            // Bu yüzden burayı 'product_view' üzerinden tahmin yürüterek veya manuel girişle doldurabiliriz.
-            // Şimdilik gerçekçi olması adına sadece görüntülemeleri gösteriyoruz.
-            
             const devices = { Mobile: 0, Desktop: 0, Tablet: 0 };
             visits.forEach(v => {
                 if(devices[v.device_type] !== undefined) devices[v.device_type]++;
@@ -287,7 +285,7 @@
                     name: p.name_ar || p.name || 'İsimsiz Ürün',
                     category: p.category || 'Genel',
                     views: 0,
-                    orders: 0 // Gerçek sipariş verisi yoksa 0 kalır
+                    orders: 0 
                 };
             });
 
@@ -298,8 +296,6 @@
                         productMap[a.product_id].views++;
                     }
                 }
-                // Eğer ileride 'order' event_type'ı eklenirse burası açılmalı:
-                // if (a.event_type === 'order' && a.product_id) ...
             });
 
             // Görüntülenme sayısına göre sırala
