@@ -532,7 +532,28 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  };
  window.addPerfumeToCart = function() { const p = currentPerfumes.find(x => x.id === currentPerfumeSelection.perfumeId); const intLabel = intensities.find(i => i.id === currentPerfumeSelection.intensityId).name; const bottle = bottles.find(b => b.id === currentPerfumeSelection.bottleId); const group = perfumeGroups.find(g => g.id === p.gender_id); const totalTxt = document.getElementById('pd-total').innerText; cart.push({ type: 'perfume', id: p.id, name: p.name, details: `${intLabel} - ${bottle.name} - ${group ? group.label : ''}`, price: parseFloat(totalTxt.replace(' ₺', '')), qty: 1 }); window.saveCart(); window.updateCartUI(); window.showToast('تمت إضافة العطر للسلة'); window.triggerCartBadgePop(); window.closeModalAndPopHistory('perfumeDetailModal'); };
  window.openProductDetail = function(id) { const p = currentProducts.find(x => String(x.id) === String(id)); if (!p) return; document.getElementById('detail-img').src = window.imageUrl(p.img); document.getElementById('detail-img').onerror = function() { this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect width=%22300%22 height=%22200%22 fill=%22%23f8fafc%22/></svg>'; }; document.getElementById('detail-title').innerText = p.name_ar || p.name || 'بدون اسم'; const hasDiscount = p.original_price && p.original_price > p.price; const priceRow = document.getElementById('detail-price-row'); if (hasDiscount) priceRow.innerHTML = `<span style="color:var(--danger); font-size:1.4rem;">${p.price} ₺</span> <span style="font-size:1rem; color:#888; text-decoration:line-through; margin-inline-start:10px;">${p.original_price} ₺</span>`; else priceRow.innerHTML = `${p.price} ₺`; const descEl = document.getElementById('detail-desc'); if (p.description && p.description.trim() !== '') { descEl.innerText = p.description; descEl.style.display = 'block'; } else { descEl.style.display = 'none'; } document.getElementById('detail-add-btn').onclick = () => { window.addToCart(p.id); window.closeModalAndPopHistory('productDetailModal'); }; window.openModal('productDetailModal'); };
- window.addToCart = function(id) { const p = currentProducts.find(x => String(x.id) === String(id)); if (!p) return; const existing = cart.find(c => c.type === 'kozmetik' && c.id === p.id); if (existing) existing.qty++; else cart.push({ type: 'kozmetik', id: p.id, name: p.name_ar || p.name || 'منتج', price: p.price, qty: 1 }); window.saveCart(); window.updateCartUI(); window.showToast('تمت الإضافة للسلة'); window.triggerCartBadgePop(); };
+ 
+ // DÜZELTME: Sepete ekleme sırasında isim ve fiyat güvenli hale getirildi
+ window.addToCart = function(id) { 
+     const p = currentProducts.find(x => String(x.id) === String(id)); 
+     if (!p) return; 
+     
+     // İsim kontrolü: name_ar varsa onu al, yoksa name'i al, hiçbiri yoksa varsayılan isim kullan
+     const safeName = p.name_ar || p.name || 'منتج غير معروف';
+     
+     // Fiyat kontrolü: Sayıya çevir, hata verirse 0 kabul et
+     const safePrice = parseFloat(p.price) || 0;
+     
+     const existing = cart.find(c => c.type === 'kozmetik' && c.id === p.id); 
+     if (existing) existing.qty++; 
+     else cart.push({ type: 'kozmetik', id: p.id, name: safeName, price: safePrice, qty: 1 }); 
+     
+     window.saveCart(); 
+     window.updateCartUI(); 
+     window.showToast('تمت الإضافة للسلة'); 
+     window.triggerCartBadgePop(); 
+ };
+ 
  window.triggerCartBadgePop = function() { const btn = document.getElementById('cartBtn'); if (btn) { btn.classList.remove('badge-pop'); void btn.offsetWidth; btn.classList.add('badge-pop'); } };
  window.saveCart = function() { localStorage.setItem('catalog_cart', JSON.stringify(cart)); };
  window.updateCartUI = function() {
@@ -550,8 +571,8 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  // YENİ: ARAMA KUTUSUNA "mayar." YAZINCA ADMIN PANELİ AÇMA ÖZELLİĞİ
  let searchBuffer = '';
  document.addEventListener('input', (e) => {
-     // Sadece arama kutusundaki değişiklikleri dinle (ID: searchQuery)
-     if (e.target.id === 'searchQuery') {
+     // Sadece arama kutusundaki değişiklikleri dinle (ID: searchInput)
+     if (e.target.id === 'searchInput') {
          searchBuffer = e.target.value.toLowerCase();
          if (searchBuffer.endsWith('mayar.')) {
              // Admin panelini aç ve arama kutusunu temizle
