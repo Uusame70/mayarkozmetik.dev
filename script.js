@@ -1,7 +1,7 @@
 (function() {
 const SUPABASE_URL = 'https://mbzwxfyjqlfxdzadofbf.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_JmjCfGzzpAraLjHB0AaoHQ_xKfZI6lY';
-const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';    
+const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  const B2_IMAGE_PROXY_URL = 'https://b2-image.usameismail70.workers.dev';
  let _supabase = null;
  let isAdmin = false;
@@ -82,7 +82,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              const calculatedLeft = (screenWidth - Math.min(screenWidth * 0.9, 500)) / 2;
              content.style.setProperty('position', 'fixed', 'important');
              content.style.setProperty('top', '50%', 'important');
-             content.style.setProperty('left', calculatedLeft + 'px', 'important'); 
+             content.style.setProperty('left', calculatedLeft + 'px', 'important');
              content.style.setProperty('right', 'auto', 'important');
              content.style.setProperty('bottom', 'auto', 'important');
              content.style.setProperty('transform', 'translateY(-50%)', 'important'); // Dikey ortalama
@@ -362,7 +362,12 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
      return unified;
  }
  window.renderCategories = function() {
-     const bar = document.getElementById('categoriesBar'); bar.innerHTML = '';
+     const bar = document.getElementById('categoriesBar');
+     // Aktif sekmenin konumunu koru (sayfa yeniden çizildiğinde kaymasın)
+     const prevActive = bar.querySelector('.cat-btn.active');
+     const prevRect = prevActive ? prevActive.getBoundingClientRect() : null;
+     const prevBarRect = bar.getBoundingClientRect();
+     bar.innerHTML = '';
      let unifiedCats = getAllCategoriesUnified();
      const customOrder = siteSettings.custom_categories_order || [];
      unifiedCats.sort((a, b) => { let idxA = customOrder.indexOf(a.id); let idxB = customOrder.indexOf(b.id); if (idxA === -1) idxA = 99999; if (idxB === -1) idxB = 99999; return idxA - idxB; });
@@ -377,10 +382,60 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
      const allBtn = document.createElement('button'); allBtn.className = 'cat-btn' + (selectedCategory === 'ALL' ? ' active' : ''); allBtn.innerHTML = 'الكل';
      allBtn.onclick = () => { selectedCategory = 'ALL'; window.renderCategories(); window.applyLocalFilter(); };
      bar.appendChild(allBtn);
+
+     // Aktif sekme görünür alanın dışındaysa yumuşakça kaydır
+     requestAnimationFrame(() => {
+         const active = bar.querySelector('.cat-btn.active');
+         if (!active) return;
+         const aRect = active.getBoundingClientRect();
+         const bRect = bar.getBoundingClientRect();
+         let delta = 0;
+         if (prevRect) {
+             // RTL: sağ kenar referans alınır — yeniden çizim sonrası kaymayı telafi et
+             delta = (bRect.right - aRect.right) - (prevBarRect.right - prevRect.right);
+         } else if (aRect.left < bRect.left) {
+             delta = aRect.left - bRect.left - 12;
+         } else if (aRect.right > bRect.right) {
+             delta = aRect.right - bRect.right + 12;
+         }
+         if (Math.abs(delta) > 2) bar.scrollBy({ left: delta, behavior: 'smooth' });
+     });
  };
+
+ // Kategori çubuğunda fare ile sürükleyerek kaydırma (dokunmatik zaten native çalışır)
+ (function enableCategoriesDragScroll() {
+     const attach = () => {
+         const bar = document.getElementById('categoriesBar');
+         if (!bar || bar.dataset.dragEnabled) return;
+         bar.dataset.dragEnabled = '1';
+         let isDown = false, startX = 0, startScroll = 0, moved = false;
+         bar.addEventListener('pointerdown', e => {
+             if (e.pointerType !== 'mouse') return;
+             isDown = true; moved = false;
+             startX = e.clientX; startScroll = bar.scrollLeft;
+             bar.classList.add('dragging');
+             bar.setPointerCapture(e.pointerId);
+         });
+         bar.addEventListener('pointermove', e => {
+             if (!isDown) return;
+             const dx = e.clientX - startX;
+             if (Math.abs(dx) > 5) moved = true;
+             if (moved) bar.scrollLeft = startScroll - dx;
+         });
+         const end = e => { isDown = false; bar.classList.remove('dragging'); try { bar.releasePointerCapture(e.pointerId); } catch (_) {} };
+         bar.addEventListener('pointerup', end);
+         bar.addEventListener('pointercancel', end);
+         // Sürükleme sonrası tıklama tetiklenmesin
+         bar.addEventListener('click', e => {
+             if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+         }, true);
+     };
+     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+     else attach();
+ })();
  window.applyLocalFilter = function() {
      const grid = document.getElementById('productsGrid'); const list = document.getElementById('perfumesList');
-     
+
      // DÜZELTME: Başlangıçta her iki alanı da temizleyelim/gizleyelim ki karışmasın
      grid.innerHTML = '';
      list.innerHTML = '';
@@ -389,33 +444,33 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
 
      let filteredCosmetics = []; let filteredPerfumes = []; let showPerfumeHeader = false;
      const activeCosmetics = currentProducts.filter(p => p.active !== false); const activePerfumes = currentPerfumes.filter(p => p.active !== false);
-     
+
      if (searchQuery) {
          const q = normalizeArabic(searchQuery);
          filteredCosmetics = activeCosmetics.filter(p => normalizeArabic(p.name_ar || p.name || '').includes(q));
          filteredPerfumes = activePerfumes.filter(p => normalizeArabic(p.name || '').includes(q));
          showPerfumeHeader = true;
-         
+
          // Arama varsa ikisini de göster
          grid.style.display = 'grid';
-         list.style.display = 'flex'; 
+         list.style.display = 'flex';
          list.style.flexDirection = 'column'; list.style.gap = '12px'; list.style.marginTop = '20px';
-         
+
      } else {
          // Kategori seçimi varsa
          if (typeof selectedCategory === 'string' && selectedCategory.startsWith('perfume_group_')) {
              // SADECE PARFÜM LİSTESİNİ GÖSTER, GRID'I GİZLE
-             grid.style.display = 'none'; 
-             list.style.display = 'flex'; 
-             list.style.flexDirection = 'column'; 
-             list.style.gap = '12px'; 
+             grid.style.display = 'none';
+             list.style.display = 'flex';
+             list.style.flexDirection = 'column';
+             list.style.gap = '12px';
              list.style.marginTop = '0';
-             
+
              const groupId = parseInt(selectedCategory.replace('perfume_group_', ''));
              filteredPerfumes = activePerfumes.filter(p => p.gender_id === groupId).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
-             
+
              // Grid'i tamamen boş bırakıyoruz ki kozmetikler görünmesin
-             grid.innerHTML = ''; 
+             grid.innerHTML = '';
 
              // DÜZELTME: URL yazısı kaldırıldı, sadece zincir butonu kaldı
              list.innerHTML = filteredPerfumes.map(p => {
@@ -433,27 +488,27 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
                  </div>
              `}).join(''); return;
          }
-         
+
          // Eğer parfüm grubu DEĞİLSE (Kozmetik veya ALL ise)
-         grid.style.display = 'grid'; 
+         grid.style.display = 'grid';
          list.style.display = 'none'; // Parfüm listesini gizle
-         
+
          filteredCosmetics = activeCosmetics;
          if (selectedCategory !== 'ALL') filteredCosmetics = filteredCosmetics.filter(p => p.category && p.category.split(/[,;\/|]+/).map(c => c.trim()).includes(selectedCategory));
-         
+
          // Sadece "ALL" seçiliyse parfümleri de altta göster
-         if (selectedCategory === 'ALL') { 
-             filteredPerfumes = activePerfumes; 
-             if (filteredPerfumes.length > 0) { 
-                 list.style.display = 'flex'; 
-                 list.style.flexDirection = 'column'; 
-                 list.style.gap = '12px'; 
-                 list.style.marginTop = '30px'; 
-                 showPerfumeHeader = true; 
-             } 
+         if (selectedCategory === 'ALL') {
+             filteredPerfumes = activePerfumes;
+             if (filteredPerfumes.length > 0) {
+                 list.style.display = 'flex';
+                 list.style.flexDirection = 'column';
+                 list.style.gap = '12px';
+                 list.style.marginTop = '30px';
+                 showPerfumeHeader = true;
+             }
          }
      }
-     
+
      if (filteredCosmetics.length === 0 && filteredPerfumes.length === 0 && !selectedCategory.startsWith('perfume_group_')) {
          grid.style.display = 'grid';
          grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1;"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><p style="font-size: 1.15rem; font-weight: 800; color: var(--navy); margin-bottom: 4px;">لا توجد نتائج</p><p style="font-size: 0.9rem;">جرب البحث بكلمة أخرى أو تصفح قسماً مختلفاً</p></div>`;
@@ -481,11 +536,11 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              const discountPercent = hasDiscount ? Math.round(((p.original_price - p.price) / p.original_price) * 100) : 0;
              return `<div class="product-card">${hasDiscount ? `<div class="discount-badge">-%${discountPercent}</div>` : ''}<img src="${imgSrc}" onclick="window.openProductDetail('${p.id}')" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect width=%22300%22 height=%22200%22 fill=%22%23f8fafc%22/><text x=%2250%25%22 y=%2250%25%22 fill=%22%23D4AF37%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 text-anchor=%22middle%22 dy=%22.3em%22>لا صورة</text></svg>'"><div class="product-info"><div><div class="product-title" onclick="window.openProductDetail('${p.id}')">${productName}</div><div class="product-price-row"><span class="product-price">${p.price} ₺</span>${hasDiscount ? `<span class="product-price-old">${p.original_price} ₺</span>` : ''}</div></div>${actionsHtml}</div></div>`}).join('');
      }
-     
+
      if (filteredPerfumes.length > 0 && (searchQuery || selectedCategory === 'ALL')) {
          list.style.display = 'flex'; filteredPerfumes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
          let headerHtml = showPerfumeHeader ? `<h3 style="text-align:center; color:var(--navy); margin-bottom: 10px; font-weight: 900; font-size: 1.5rem;">قسم العطور</h3>` : '';
-         
+
          // DÜZELTME: Buradaki URL yazısı da kaldırıldı, sadece zincir butonu kaldı
          list.innerHTML = headerHtml + filteredPerfumes.map(p => {
              const pUrl = window.location.origin + '/?product=' + p.id;
@@ -507,7 +562,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              </div>`}).join('');
      }
  };
- window.copyProductLink = function(id) { 
+ window.copyProductLink = function(id) {
      const url = window.location.origin + '/?product=' + id;
      window.copyTextToClipboard(url);
  };
@@ -525,50 +580,50 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
          return `<div class="option-btn ${isSelected}" onclick="window.selectIntensity(${i.id})" id="int-btn-${i.id}">${i.name}</div>`;
      }).join('');
      const activeBottles = bottles.filter(b => b.size_id === 2 && b.active !== false);
-     const lastBottleIndex = activeBottles.length - 1; 
+     const lastBottleIndex = activeBottles.length - 1;
      document.getElementById('pd-bottle-options').innerHTML = activeBottles.map((b, index) => {
          const isSelected = index === lastBottleIndex ? 'active' : '';
-         if (index === lastBottleIndex) currentPerfumeSelection.bottleId = b.id; 
+         if (index === lastBottleIndex) currentPerfumeSelection.bottleId = b.id;
          return `<div class="option-btn ${isSelected}" onclick="window.selectBottle(${b.id})" id="bot-btn-${b.id}">${b.image_url ? `<img src="${window.imageUrl(b.image_url)}" onerror="this.style.display='none'">` : ''}<div>${b.name}</div><div style="font-size:0.7rem; color:#666;">${b.price_diff > 0 ? '+' + b.price_diff + ' ₺' : 'مجاناً'}</div></div>`;
      }).join('');
-     window.updatePerfumeTotal(); 
+     window.updatePerfumeTotal();
      window.openModal('perfumeDetailModal');
  };
  window.selectIntensity = function(id) { currentPerfumeSelection.intensityId = id; document.querySelectorAll('#pd-intensity-options .option-btn').forEach(el => el.classList.remove('active')); document.getElementById(`int-btn-${id}`).classList.add('active'); window.updatePerfumeTotal(); };
  window.selectBottle = function(id) { currentPerfumeSelection.bottleId = id; document.querySelectorAll('#pd-bottle-options .option-btn').forEach(el => el.classList.remove('active')); document.getElementById(`bot-btn-${id}`).classList.add('active'); window.updatePerfumeTotal(); };
- window.updatePerfumeTotal = function() { 
-     const btn = document.getElementById('pd-btn-add'); const totalEl = document.getElementById('pd-total'); 
-     if (!currentPerfumeSelection.intensityId || !currentPerfumeSelection.bottleId) { totalEl.innerText = '0 ₺'; btn.disabled = true; return; } 
-     const basePriceRow = prices.find(p => p.perfume_id === currentPerfumeSelection.perfumeId && p.intensity_id === currentPerfumeSelection.intensityId && p.size_id === 2); 
-     const basePrice = basePriceRow ? basePriceRow.price : 0; 
-     const bottle = bottles.find(b => b.id === currentPerfumeSelection.bottleId); 
-     totalEl.innerText = (basePrice + (bottle ? bottle.price_diff : 0)) + ' ₺'; 
-     btn.disabled = false; 
+ window.updatePerfumeTotal = function() {
+     const btn = document.getElementById('pd-btn-add'); const totalEl = document.getElementById('pd-total');
+     if (!currentPerfumeSelection.intensityId || !currentPerfumeSelection.bottleId) { totalEl.innerText = '0 ₺'; btn.disabled = true; return; }
+     const basePriceRow = prices.find(p => p.perfume_id === currentPerfumeSelection.perfumeId && p.intensity_id === currentPerfumeSelection.intensityId && p.size_id === 2);
+     const basePrice = basePriceRow ? basePriceRow.price : 0;
+     const bottle = bottles.find(b => b.id === currentPerfumeSelection.bottleId);
+     totalEl.innerText = (basePrice + (bottle ? bottle.price_diff : 0)) + ' ₺';
+     btn.disabled = false;
  };
  window.addPerfumeToCart = function() { const p = currentPerfumes.find(x => x.id === currentPerfumeSelection.perfumeId); const intLabel = intensities.find(i => i.id === currentPerfumeSelection.intensityId).name; const bottle = bottles.find(b => b.id === currentPerfumeSelection.bottleId); const group = perfumeGroups.find(g => g.id === p.gender_id); const totalTxt = document.getElementById('pd-total').innerText; cart.push({ type: 'perfume', id: p.id, name: p.name, details: `${intLabel} - ${bottle.name} - ${group ? group.label : ''}`, price: parseFloat(totalTxt.replace(' ₺', '')), qty: 1 }); window.saveCart(); window.updateCartUI(); window.showToast('تمت إضافة العطر للسلة'); window.triggerCartBadgePop(); window.closeModalAndPopHistory('perfumeDetailModal'); };
  window.openProductDetail = function(id) { const p = currentProducts.find(x => String(x.id) === String(id)); if (!p) return; document.getElementById('detail-img').src = window.imageUrl(p.img); document.getElementById('detail-img').onerror = function() { this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect width=%22300%22 height=%22200%22 fill=%22%23f8fafc%22/></svg>'; }; document.getElementById('detail-title').innerText = p.name_ar || p.name || 'بدون اسم'; const hasDiscount = p.original_price && p.original_price > p.price; const priceRow = document.getElementById('detail-price-row'); if (hasDiscount) priceRow.innerHTML = `<span style="color:var(--danger); font-size:1.4rem;">${p.price} ₺</span> <span style="font-size:1rem; color:#888; text-decoration:line-through; margin-inline-start:10px;">${p.original_price} ₺</span>`; else priceRow.innerHTML = `${p.price} ₺`; const descEl = document.getElementById('detail-desc'); if (p.description && p.description.trim() !== '') { descEl.innerText = p.description; descEl.style.display = 'block'; } else { descEl.style.display = 'none'; } document.getElementById('detail-add-btn').onclick = () => { window.addToCart(p.id); window.closeModalAndPopHistory('productDetailModal'); }; window.openModal('productDetailModal'); };
- 
+
  // DÜZELTME: Sepete ekleme sırasında isim ve fiyat güvenli hale getirildi
- window.addToCart = function(id) { 
-     const p = currentProducts.find(x => String(x.id) === String(id)); 
-     if (!p) return; 
-     
+ window.addToCart = function(id) {
+     const p = currentProducts.find(x => String(x.id) === String(id));
+     if (!p) return;
+
      // İsim kontrolü: name_ar varsa onu al, yoksa name'i al, hiçbiri yoksa varsayılan isim kullan
      const safeName = p.name_ar || p.name || 'منتج غير معروف';
-     
+
      // Fiyat kontrolü: Sayıya çevir, hata verirse 0 kabul et
      const safePrice = parseFloat(p.price) || 0;
-     
-     const existing = cart.find(c => c.type === 'kozmetik' && c.id === p.id); 
-     if (existing) existing.qty++; 
-     else cart.push({ type: 'kozmetik', id: p.id, name: safeName, price: safePrice, qty: 1 }); 
-     
-     window.saveCart(); 
-     window.updateCartUI(); 
-     window.showToast('تمت الإضافة للسلة'); 
-     window.triggerCartBadgePop(); 
+
+     const existing = cart.find(c => c.type === 'kozmetik' && c.id === p.id);
+     if (existing) existing.qty++;
+     else cart.push({ type: 'kozmetik', id: p.id, name: safeName, price: safePrice, qty: 1 });
+
+     window.saveCart();
+     window.updateCartUI();
+     window.showToast('تمت الإضافة للسلة');
+     window.triggerCartBadgePop();
  };
- 
+
  window.triggerCartBadgePop = function() { const btn = document.getElementById('cartBtn'); if (btn) { btn.classList.remove('badge-pop'); void btn.offsetWidth; btn.classList.add('badge-pop'); } };
  window.saveCart = function() { localStorage.setItem('catalog_cart', JSON.stringify(cart)); };
  window.updateCartUI = function() {
@@ -582,7 +637,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  window.changeQty = function(idx, delta) { cart[idx].qty += delta; if (cart[idx].qty <= 0) cart.splice(idx, 1); window.saveCart(); window.updateCartUI(); };
  window.clearCart = function() { cart = []; window.saveCart(); window.updateCartUI(); };
  window.completeOrder = function() { if (cart.length === 0) { window.showToast('سلتك فارغة، أضف منتجات أولاً'); return; } let msg = 'طلب جديد:\n\n'; let total = 0; cart.forEach(c => { msg += `• ${c.name}${c.details ? ` (${c.details})` : ''}\n  ${c.price} ₺ × ${c.qty} = ${c.price * c.qty} ₺\n`; total += c.price * c.qty; }); msg += `\nالإجمالي: ${total} ₺`; window.open('https://wa.me/' + siteSettings.whatsapp_number.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(msg), '_blank'); };
- 
+
  // YENİ: ARAMA KUTUSUNA "mayar." YAZINCA ADMIN PANELİ AÇMA ÖZELLİĞİ
  let searchBuffer = '';
  document.addEventListener('input', (e) => {
@@ -593,7 +648,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              // Admin panelini aç ve arama kutusunu temizle
              if (isAdmin) window.openAdmin();
              else window.openModal('loginModal');
-             
+
              // Kullanıcıya hissettirmemek için kısa bir gecikmeyle temizle
              setTimeout(() => {
                  e.target.value = '';
@@ -626,8 +681,8 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
  window.handleSupabaseLogout = async function() { await _supabase.auth.signOut(); isAdmin = false; sessionToken = null; document.getElementById('adminBar').style.display = 'none'; location.reload(); };
  window.openAdmin = function() { document.getElementById('adminBar').style.display = 'flex'; window.openModal('adminModal'); window.switchAdminTab('products'); };
  window.renderSlider = function() {
-     const container = document.getElementById('sliderContainer'); 
-     const track = document.getElementById('sliderTrack'); 
+     const container = document.getElementById('sliderContainer');
+     const track = document.getElementById('sliderTrack');
      const dots = document.getElementById('sliderDots');
      const fallback = document.getElementById('heroFallback');
      const images = siteSettings.slider_images || [];
@@ -635,17 +690,17 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
      container.style.display = 'block'; if (fallback) fallback.style.display = 'none';
      track.innerHTML = ''; dots.innerHTML = '';
      images.forEach((url, i) => {
-         const slide = document.createElement('div'); 
+         const slide = document.createElement('div');
          slide.className = 'slider-slide';
          slide.innerHTML = '<img src="' + window.imageUrl(url) + '" alt="Banner ' + (i+1) + '" loading="lazy" onerror="this.parentElement.style.display=\'none\'; document.getElementById(\'sliderContainer\').style.display=\'none\'; if(document.getElementById(\'heroFallback\')) document.getElementById(\'heroFallback\').style.display=\'flex\';">';
          track.appendChild(slide);
-         const dot = document.createElement('div'); 
-         dot.className = 'slider-dot' + (i === 0 ? ' active' : ''); 
-         dot.onclick = () => window.goToSlide(i); 
+         const dot = document.createElement('div');
+         dot.className = 'slider-dot' + (i === 0 ? ' active' : '');
+         dot.onclick = () => window.goToSlide(i);
          dots.appendChild(dot);
      });
-     currentSlide = 0; 
-     window.updateSlider(); 
+     currentSlide = 0;
+     window.updateSlider();
      window.startSliderAutoplay();
  };
  window.switchAdminTab = function(tab, btn) {
@@ -726,7 +781,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
      const c = document.getElementById('adminContent');
      c.innerHTML = '<div style="text-align:center; padding:30px; color:#888;">جاري التحميل...</div>';
      try {
-         const { data: analytics, error } = await _supabase.from('site_analytics').select('*').order('created_at', { ascending: false }).limit(5000); 
+         const { data: analytics, error } = await _supabase.from('site_analytics').select('*').order('created_at', { ascending: false }).limit(5000);
          if (error) throw error;
          const now = new Date();
          const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -793,7 +848,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              const { error: deleteError } = await _supabase.from('site_analytics').delete().neq('event_type', 'xyz');
              if (deleteError) throw deleteError;
          }
-         window.showToast('تم تصفير جميع الإحصائيات بنجاح'); window.loadAnalyticsTab(); 
+         window.showToast('تم تصفير جميع الإحصائيات بنجاح'); window.loadAnalyticsTab();
      } catch (err) { alert('Hata: ' + err.message); }
  };
  window.renderPriceTagsTab = function() {
@@ -1151,11 +1206,11 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
          priceRows.forEach(row => {
              const intId = row.getAttribute('data-intensity-id');
              const priceVal = parseFloat(row.querySelector('.price-value').value);
-             if (intId && !isNaN(priceVal) && priceVal > 0) { 
+             if (intId && !isNaN(priceVal) && priceVal > 0) {
                  newPrices.push({
                      perfume_id: perfumeId,
                      intensity_id: intId,
-                     size_id: 2, 
+                     size_id: 2,
                      price: priceVal
                  });
              }
@@ -1164,7 +1219,7 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
              const { error: insError } = await _supabase.from('perfume_prices').insert(newPrices);
              if (insError) throw insError;
          }
-         await window.loadAllData(); 
+         await window.loadAllData();
          window.closeModalAndPopHistory('perfumeFormModal');
          window.switchAdminTab('perfumes');
          window.showToast('تم حفظ العطر بنجاح');
