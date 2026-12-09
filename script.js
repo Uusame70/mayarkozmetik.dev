@@ -44,6 +44,21 @@ const B2_UPLOAD_URL = 'https://b2-upload.usameismail70.workers.dev';
      void toast.offsetWidth; toast.classList.add('show');
      clearTimeout(toast._t); toast._t = setTimeout(() => toast.classList.remove('show'), 2200);
  };
+ // ============ HOŞ GELDİNİZ KARŞILAMA EKRANI ============
+ window.closeWelcomeScreen = function() {
+     const w = document.getElementById('welcomeScreen');
+     if (w) {
+         w.classList.add('hidden');
+         setTimeout(() => { w.style.display = 'none'; }, 500);
+     }
+ };
+ // Site ilk açıldığında göster, kullanıcı butona basana veya 4sn'ye kadar kalsın
+ window.addEventListener('load', () => {
+     const w = document.getElementById('welcomeScreen');
+     if (!w) return;
+     setTimeout(() => { if (!w.classList.contains('hidden')) window.closeWelcomeScreen(); }, 4000);
+ });
+
  window.hideLoadingScreen = function() {
      const loading = document.getElementById('loadingScreen');
      if (loading) {
